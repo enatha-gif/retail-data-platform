@@ -139,4 +139,5 @@ Run them against the `retail_dw` database.
 
 - `docs/data_quality.md` — Source data quality findings and treatment decisions.
 - `docs/warehouse_erd.md` — Warehouse architecture and entity relationship diagrams.
+- `docs/images/dbt_lineage.png` — dbt lineage graph showing data flow from source tables through staging models to analytical dimensions and facts.
 - `retail_analytics/` — dbt models, seeds, and project configuration.
