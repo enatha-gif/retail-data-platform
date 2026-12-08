@@ -1,21 +1,29 @@
 # Online Retail Data Platform
 
-## Project Overview
+## 1. Project Overview
 
 An end-to-end data engineering platform for an online retail company.
 
 The project extracts data from a read-only Supabase PostgreSQL database, loads it into a local PostgreSQL data warehouse, and transforms it using dbt into an analytical star schema.
 
-## Technologies
+The platform supports business reporting through SQL analysis, data quality checks, automated testing, and warehouse documentation.
 
-- Python
-- PostgreSQL
+## 2. Technologies
+
+- Python 3.12
+- PostgreSQL 18
 - SQL
-- dbt
+- dbt Core
+- dbt-postgres
+- SQLAlchemy
 - Git and GitHub
+- pytest
 
-##Architecture
+## 3. Architecture
 
+The platform follows this data flow:
+
+```text
 Supabase PostgreSQL
         |
         v
@@ -26,38 +34,110 @@ PostgreSQL Staging Schema
         |
         v
 dbt Transformations
-        | 
+        |
         v
 Analytics Star Schema
         |
         v
-Business Analysis
+Business Analysis and Reporting
+```
+
 ### Warehouse Star Schema
 
-The following ERD shows the analytical warehouse design, including its fact tables, dimension tables and relationships.
-## Extraction Method
+The warehouse uses dimension and fact tables to support analytical queries. See `docs/warehouse_erd.md` for the detailed entity relationship diagrams.
 
-Python incremental extraction using updated_at.
+## 4. Project Structure
 
-## Project Status
+```text
+retail-data-platform/
+├── docs/
+│   ├── images/
+│   ├── data_quality.md
+│   ├── warehouse_erd.md
+│   ├── data_dictionary.md
+│   ├── business_insights.md
+│   ├── final_validation_report.md
+│   └── demo_script.md
+├── sql/
+│   ├── analysis_queries.sql
+│   ├── warehouse_ddl.sql
+│   └── etl_metadata.sql
+├── src/
+│   ├── db_connection.py
+│   ├── extract.py
+│   ├── load.py
+│   ├── logger.py
+│   └── etl_pipeline.py
+├── tests/
+├── retail_analytics/
+├── .env.example
+├── .gitignore
+├── requirements.txt
+└── README.md
+```
 
-The core data engineering pipeline has been implemented.
+## 5. Extraction and Loading
 
-Completed components:
-- Python ETL pipeline with incremental extraction and loading.
-- PostgreSQL staging and metadata schemas.
-- dbt staging and dimensional models.
-- Four analytical dimensions and three fact tables.
-- Incremental fact model.
-- Seed data and 49 passing dbt tests.
-- Five SQL business analysis queries.
-- Data quality documentation and warehouse ERD.
+Python performs incremental extraction using `updated_at` timestamps.
 
-Further work includes final end-to-end validation, documentation improvements, and project demonstration.
+The ETL pipeline includes:
+- Read-only source database access.
+- Batch extraction for large tables.
+- Incremental data extraction.
+- PostgreSQL upsert loading.
+- Retry handling.
+- ETL logging and execution history.
+- Watermark management.
 
-## Prerequisites
+## 6. Data Warehouse
 
-Before running the project, install:
+The warehouse contains three main schemas:
+
+- `staging` — extracted source records.
+- `etl_metadata` — ETL watermarks and execution logs.
+- `analytics` — transformed analytical models.
+
+The analytical layer contains four dimensions and three fact tables.
+
+## 7. dbt Transformations and Testing
+
+The dbt project includes:
+- Seven staging models.
+- Four dimension models.
+- Three fact models.
+- One incremental fact model.
+- One reference seed.
+- 49 data quality tests.
+
+Recorded validation results:
+- 14 dbt models passed.
+- 49 dbt tests passed.
+- Six seed records loaded successfully.
+- dbt documentation generated successfully.
+
+## 8. Business Analysis
+
+Five SQL business analysis queries are available in `sql/analysis_queries.sql`:
+
+1. Monthly revenue trends.
+2. Top five products per category.
+3. Customer lifetime value.
+4. Payment success rates by method.
+5. New versus returning customers.
+
+The findings are summarized in `docs/business_insights.md`.
+
+## 9. Data Quality
+
+Source profiling covered 7,565 records across seven tables.
+
+The project documents missing values, invalid business values, relationship checks, order reconciliation issues, and future-dated records.
+
+See `docs/data_quality.md` for the detailed findings and treatment decisions.
+
+## 10. Installation and Setup
+
+### Prerequisites
 
 - Python 3.12 or later
 - PostgreSQL 18
@@ -65,40 +145,37 @@ Before running the project, install:
 - dbt Core
 - dbt-postgres adapter
 
-## Installation
+### Clone the repository
 
-Clone the repository:
-
-```bash
+```cmd
 git clone https://github.com/enatha-gif/retail-data-platform.git
-cd retail-data-platform```
+cd retail-data-platform
+```
 
-## Python Environment
-
-Create a virtual environment and activate it on Windows:
+### Create and activate a virtual environment
 
 ```cmd
 python -m venv .venv
 .venv\Scripts\activate
 ```
 
-Install dependencies:
+### Install dependencies
 
 ```cmd
 python -m pip install -r requirements.txt
 ```
 
-## Environment Configuration
+### Configure environment variables
 
-Copy `.env.example` to `.env` and configure the required source database and local warehouse connection variables.
+Copy `.env.example` to `.env` and configure the source database and local warehouse connection variables.
 
 Never commit `.env` or publish database credentials.
 
-## Database Setup
+### Set up the warehouse
 
-Create the local PostgreSQL database named `retail_dw`.
+Create a local PostgreSQL database named `retail_dw`.
 
-Run the warehouse setup scripts from the project root:
+Run the setup scripts from the project root:
 
 ```cmd
 "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -h localhost -p 5432 -d retail_dw -f "sql\warehouse_ddl.sql"
@@ -108,19 +185,13 @@ Run the warehouse setup scripts from the project root:
 "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -h localhost -p 5432 -d retail_dw -f "sql\etl_metadata.sql"
 ```
 
-## Running the ETL Pipeline
-
-Run the Python ETL pipeline:
+### Run the ETL pipeline
 
 ```cmd
 python -m src.etl_pipeline
 ```
 
-The pipeline extracts source data, loads it into PostgreSQL staging tables, and records ETL execution information.
-
-## Running dbt
-
-Run these commands from the project root:
+### Run dbt
 
 ```cmd
 dbt debug --project-dir retail_analytics
@@ -129,17 +200,26 @@ dbt run --project-dir retail_analytics
 dbt test --project-dir retail_analytics
 ```
 
-## Business Analysis
+### Run automated Python tests
 
-The five business analysis queries are available in:
+```cmd
+python -m pytest tests/test_etl_logic.py -v
+```
 
-`sql/analysis_queries.sql`
+## 11. Documentation
 
-Run them against the `retail_dw` database.
+- `docs/data_quality.md` — Source data quality findings.
+- `docs/warehouse_erd.md` — Warehouse architecture and ERD.
+- `docs/data_dictionary.md` — Warehouse table descriptions.
+- `docs/business_insights.md` — Business analysis findings.
+- `docs/final_validation_report.md` — Project validation results.
+- `docs/demo_script.md` — Project demonstration guide.
+- `docs/images/dbt_lineage.png` — dbt model lineage visualization.
 
-## Documentation
+## 12. Project Status
 
-- `docs/data_quality.md` — Source data quality findings and treatment decisions.
-- `docs/warehouse_erd.md` — Warehouse architecture and entity relationship diagrams.
-- `docs/images/dbt_lineage.png` — dbt lineage graph showing data flow from source tables through staging models to analytical dimensions and facts.
-- `retail_analytics/` — dbt models, seeds, and project configuration.
+The core retail data engineering platform has been implemented and validated.
+
+It demonstrates source extraction, incremental loading, warehouse transformation, automated testing, data quality assessment, and business analysis.
+
+The repository includes technical documentation and a demonstration guide.
