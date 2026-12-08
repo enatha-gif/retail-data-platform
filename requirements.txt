@@ -5,3 +5,4 @@ python-dotenv
 dbt-core==1.12.7
 dbt-postgres
 tenacity
+pytest

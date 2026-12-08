@@ -1,0 +1,95 @@
+
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+import pytest
+
+from src.extract import extract_table
+from src.load import load_batch
+
+
+def test_extract_rejects_unsupported_table():
+    connection = MagicMock()
+
+    with pytest.raises(ValueError, match="Unsupported source table"):
+        list(extract_table(connection, "unknown_table"))
+
+
+def test_extract_rejects_invalid_chunk_size():
+    connection = MagicMock()
+
+    with pytest.raises(ValueError, match="chunk_size"):
+        list(extract_table(connection, "customers", chunk_size=0))
+
+
+def test_extract_returns_records_in_batches():
+    connection = MagicMock()
+    result = connection.execution_options.return_value.execute.return_value
+
+    row1 = SimpleNamespace(
+        _mapping={"customer_id": 1, "name": "Alice"}
+    )
+    row2 = SimpleNamespace(
+        _mapping={"customer_id": 2, "name": "Bob"}
+    )
+    row3 = SimpleNamespace(
+        _mapping={"customer_id": 3, "name": "Carol"}
+    )
+
+    result.fetchmany.side_effect = [
+        [row1, row2],
+        [row3],
+        []
+    ]
+
+    batches = list(
+        extract_table(connection, "customers", chunk_size=2)
+    )
+
+    assert len(batches) == 2
+    assert len(batches[0]) == 2
+    assert len(batches[1]) == 1
+    assert batches[0][0]["name"] == "Alice"
+    assert batches[1][0]["name"] == "Carol"
+
+    result.close.assert_called_once()
+
+
+def test_extract_uses_incremental_watermark():
+    connection = MagicMock()
+    result = connection.execution_options.return_value.execute.return_value
+    result.fetchmany.return_value = []
+
+    list(
+        extract_table(
+            connection,
+            "orders",
+            last_updated_at="2026-12-01 00:00:00"
+        )
+    )
+
+    execute_call = connection.execution_options.return_value.execute.call_args
+    statement = str(execute_call.args[0])
+    parameters = execute_call.args[1]
+
+    assert "last_updated_at" in statement
+    assert "NOW()" in statement
+    assert parameters["last_updated_at"] == "2026-12-01 00:00:00"
+
+    result.close.assert_called_once()
+
+
+def test_load_rejects_unsupported_table():
+    engine = MagicMock()
+
+    with pytest.raises(ValueError, match="Unsupported staging table"):
+        load_batch(engine, "unknown_table", [{"id": 1}])
+
+
+def test_load_handles_empty_batch():
+    engine = MagicMock()
+
+    result = load_batch(engine, "customers", [])
+
+    assert result == 0
+    engine.begin.assert_not_called()
