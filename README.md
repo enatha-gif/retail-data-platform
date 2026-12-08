@@ -14,7 +14,7 @@ The project extracts data from a read-only Supabase PostgreSQL database, loads i
 - dbt
 - Git and GitHub
 
-## Architecture
+##Architecture
 
 Supabase PostgreSQL
         |
@@ -26,13 +26,15 @@ PostgreSQL Staging Schema
         |
         v
 dbt Transformations
-        |
+        | 
         v
 Analytics Star Schema
         |
         v
 Business Analysis
+### Warehouse Star Schema
 
+The following ERD shows the analytical warehouse design, including its fact tables, dimension tables and relationships.
 ## Extraction Method
 
 Python incremental extraction using updated_at.

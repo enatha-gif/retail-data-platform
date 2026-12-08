@@ -174,7 +174,15 @@ The date dimension uses an integer key in `YYYYMMDD` format.
 - day_of_week
 - day_name
 - is_weekend
+### Fact Table Grain
 
+Each fact table represents one specific business event:
+
+- `fct_orders`: One row represents one customer order.
+- `fct_order_items`: One row represents one individual product line within an order.
+- `fct_payments`: One row represents one payment transaction or payment attempt associated with an order.
+
+**Design decision:** The warehouse uses surrogate keys for dimensional relationships while retaining original source identifiers for traceability. Separate fact tables allow order totals, individual product sales and payment activity to be analyzed at their appropriate levels without confusing their different grains.
 ## 5. Analytical Fact Tables
 
 Three fact tables support business analysis.
@@ -202,6 +210,7 @@ The fact tables retain original source identifiers such as `order_id`, `payment_
 
 ```mermaid
 
+    erDiagram
     DIM_CUSTOMERS ||--o{ FCT_ORDERS : customer
     DIM_DATES ||--o{ FCT_ORDERS : order_date
 
@@ -282,6 +291,7 @@ The fact tables retain original source identifiers such as `order_id`, `payment_
         numeric amount
         boolean is_successful
     }
+    
 ```
 
 ## 6. Incremental Loading
