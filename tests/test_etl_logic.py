@@ -1,4 +1,4 @@
-
+from unittest.mock import patch
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -103,3 +103,34 @@ def test_extract_closes_result_when_fetch_fails():
         list(extract_table(connection, "customers"))
 
     result.close.assert_called_once()
+
+def test_load_ignores_unknown_columns():
+    engine = MagicMock()
+
+    table = MagicMock()
+    table.columns.keys.return_value = ["customer_id", "name"]
+    table.columns.__iter__.return_value = iter([
+        SimpleNamespace(name="customer_id"),
+        SimpleNamespace(name="name")
+    ])
+    table.c.__getitem__.return_value = MagicMock()
+
+    statement = MagicMock()
+
+    with patch("src.load.Table", return_value=table):
+        with patch("src.load.insert", return_value=statement) as mock_insert:
+            rows = [
+                {
+                    "customer_id": 1,
+                    "name": "Alice",
+                    "unexpected_column": "ignore this"
+                }
+            ]
+
+            result = load_batch(engine, "customers", rows)
+
+    assert result == 1
+    mock_insert.assert_called_once_with(table)
+    statement.values.assert_called_once_with([
+        {"customer_id": 1, "name": "Alice"}
+    ])
