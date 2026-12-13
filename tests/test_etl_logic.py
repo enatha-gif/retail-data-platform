@@ -93,3 +93,13 @@ def test_load_handles_empty_batch():
 
     assert result == 0
     engine.begin.assert_not_called()
+def test_extract_closes_result_when_fetch_fails():
+    connection = MagicMock()
+    result = connection.execution_options.return_value.execute.return_value
+
+    result.fetchmany.side_effect = RuntimeError("Database read failed")
+
+    with pytest.raises(RuntimeError, match="Database read failed"):
+        list(extract_table(connection, "customers"))
+
+    result.close.assert_called_once()
